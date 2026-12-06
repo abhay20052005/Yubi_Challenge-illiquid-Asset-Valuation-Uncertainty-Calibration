@@ -2,7 +2,7 @@
 
 An inference engine that prices rarely traded fixed-income instruments and returns, for every
 instrument and date, a **point estimate** (spread, clean/dirty price, yield) together with **nested,
-calibrated prediction intervals** (50/80/90/95%), a **confidence score**, an **additive uncertainty
+calibrated prediction intervals** (50/80/90/95%), a **confidence score**, an **additive uncertainty.
 decomposition** (aleatoric / epistemic / staleness / liquidity) and the **comparables** it relied on.
 Coverage is proven empirically on held-out, time-forward data, on a different-seed universe, and under
 injected regime shifts.
