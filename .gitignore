@@ -1,0 +1,9 @@
+node_modules/
+src/frontend/dist/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+src/results/*.json
+.venv/

@@ -1,0 +1,85 @@
+# Every threshold and hyperparameter lives here so constraints can be changed live.
+seed: 7
+data:
+  sample_dir: src/data/sample
+  holdout_dir: src/data/holdout
+  holdout_seed: 1009          # different seed + different shock => out-of-sample check
+  holdout_overrides:
+    shock_day_frac: 0.76
+    shock_global_bps: 60.0
+    shock_sector_bps: 90.0
+    shock_sectors: [Telecom, Power]
+    crunch_start_frac: 0.86
+    crunch_end_frac: 0.92
+generator:
+  n_issuers: 220
+  n_bonds: 900
+  n_days: 460
+  start_date: "2024-01-01"
+  base_trade_intensity: 0.08
+  truth_every_days: 20
+  outlier_prob: 0.002          # fat-finger prints (adversarial input)
+  shock_day_frac: 0.80
+  shock_global_bps: 40.0
+  shock_sector_bps: 120.0
+  shock_sectors: [NBFC, Realty]
+  shock_vol_mult: 2.0
+  shock_vol_days: 40
+  crunch_start_frac: 0.88
+  crunch_end_frac: 0.95
+  crunch_intensity_mult: 0.25
+  crunch_noise_mult: 2.5
+  crunch_bidask_mult: 3.0
+split:                         # strictly time-ordered, no overlap
+  train_end: 0.50              # [0, 0.50)  fit HBM, carry decay
+  varfit_end: 0.60             # [0.50, 0.60) fit variance-component weights
+  calib_end: 0.70              # [0.60, 0.70) conformal calibration
+                               # [0.70, 1.0]  test
+model:
+  hbm:
+    prior_sd_fixed: 100.0
+    init_tau: {sector: 20.0, rating: 30.0, issuer: 15.0}
+    outlier_mad_k: 8.0
+  market_index: {halflife_days: 8.0, shrink_k: 3.0}
+  issuer_dynamic: {halflife_days: 60.0, shrink_k: 6.0}
+  carry: {kappa_grid: [0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.12, 0.2]}
+  residual_winsor_sigma: 5.0
+  matrix:
+    window_days: 30
+    top_k: 10
+    bandwidth: 1.0
+    age_tau_days: 20.0
+    weights: {rating: 0.6, sector: 1.5, tenor: 2.0, coupon: 0.3, seniority: 1.0}
+    max_blend_weight: 0.5
+  liquidity:                   # illiquidity score L = sigmoid(w0 + w1 log1p(days) - w2 log1p(n60) + w3 log(ba/ref))
+    w0: -2.0
+    w_days: 0.9
+    w_count: 0.8
+    w_bidask: 0.8
+    bidask_ref_bps: 15.0
+    never_traded_days: 3650
+    bucket_edges: [0.45, 0.70, 0.88]   # liquid < 0.45 <= semi < 0.70 <= illiquid; never_traded = no own trade
+    count_window_days: 60
+  gbm_comparison: {max_iter: 200, learning_rate: 0.06, max_leaf_nodes: 31, min_samples_leaf: 40}
+calibration:
+  levels: [0.50, 0.80, 0.90, 0.95]
+  mondrian_min_group: 40
+  online:
+    aci_gamma: 0.01
+    window: 400
+    drift_threshold: 40.0      # Page-Hinkley lambda on log(normalised score)
+    drift_delta: 0.15
+    cooldown: 150
+invariants:
+  coverage_tol_pts: 2.0
+  coverage_z: 2.58
+  recovery_steps: 600
+api:
+  max_batch: 5000
+  host: 0.0.0.0
+  port: 8000
+bench:
+  seeds: [11, 23, 37, 41, 53]
+  n_bonds: 500
+  n_days: 360
+  latency_reps: 300
